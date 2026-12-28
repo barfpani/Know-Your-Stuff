@@ -60,7 +60,7 @@ class Recommendation(BaseModel):
         "WAIT"
     ]
 
-    source: float = Field(
+    score: float = Field(
         ge=0,
         le=100
     )

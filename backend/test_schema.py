@@ -1,4 +1,4 @@
-from schema.product_schema import PricePoint, PriceHistory
+from backend.schema.product_schema import PricePoint, PriceHistory
 
 
 # Test 1: PricePoint

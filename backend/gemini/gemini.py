@@ -48,6 +48,7 @@ class GeminiAnalysis(BaseModel):
     historical_prices: list[HistricalPricePoint]
     lowest_price: Optional[float] = Field(default=None, ge=0)
     highest_price: Optional[float] = Field(default=None, ge=0)
+    recommendation: Optional[Recommendation] = None
 
     @model_validator(mode="after")
     def validate_analysis(self):

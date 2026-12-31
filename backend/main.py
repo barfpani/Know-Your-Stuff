@@ -59,42 +59,55 @@ async def analyse_product(product: Product):
         )from exc
 
     #Extract historical prices using gemini.
+    
     try:
-        history_data = await analyse_product_with_gemini(
-            product, 
-            pricebefore_url,
+        analysis = await analyse_product_with_gemini(
+            product,
+            pricebefore_url
         )
 
     except GeminiExtractionError as exc:
         raise HTTPException(
             status_code=502,
             detail="Failed to extract price history.",
-        ) from exc
+        )from exc
 
-    #Validate the historical price points.
+
+    # Gemini may return a valid response with analysis unavailable.
+    if not analysis.analysis_available:
+        raise HTTPException(
+            status_code=502,
+            detail=(
+                analysis.unavailable_reason
+                or "Gemini could not extract reliable price history."
+            ),
+        )
+
+    # Convert Gemini price points into the API schema
+
     try:
         price_points = [
-            PricePoint(**point)
-            for point in history_data
+            PricePoint(
+                date=point.date,
+                price=point.price,
+            )
+            for point in analysis.historical_prices
         ]
 
-        #Sorting form oldest to newest.
+        #sort from oldest to newest.
         price_points.sort(key=lambda point: point.date)
-
-        prices = [point.price for point in price_points]
 
         price_history = PriceHistory(
             historical_prices=price_points,
-            lowest_price=min(prices),
-            highest_price=max(prices),
+            lowest_price=analysis.lowest_price,
+            highest_price=analysis.hightest_price,
         )
 
     except Exception as exc:
         raise HTTPException(
             status_code=502,
-            detail="Historical price data failed validation.",
-        )from exc
-
+            detail="Historical price data failed validation."
+        ) from exc
 
     #Returning the validated result
     return AnalysisResponse(
